@@ -1,0 +1,27 @@
+Model    : MobileNetV2
+Test Set : CLAHE Enhanced
+Accuracy : 38.82%
+Loss     : 1.9887
+
+              precision    recall  f1-score   support
+
+       angry       0.50      0.40      0.45      2828
+     disgust       0.97      0.19      0.32      1113
+        fear       0.25      0.40      0.31      1782
+       happy       0.69      0.41      0.52      2104
+     neutral       0.31      0.34      0.32      1595
+         sad       0.22      0.47      0.30      1698
+    surprise       0.81      0.42      0.55      1781
+
+    accuracy                           0.39     12901
+   macro avg       0.54      0.38      0.39     12901
+weighted avg       0.52      0.39      0.41     12901
+
+Confusion Matrix:
+[[1138    2  434  138  439  655   22]
+ [ 158  213   80   13   67  570   12]
+ [ 260    2  709   26  194  530   61]
+ [ 217    0  312  872  197  491   15]
+ [ 120    2  234  116  540  552   31]
+ [ 222    1  353   63  234  794   31]
+ [ 143    0  686   42   79   89  742]]

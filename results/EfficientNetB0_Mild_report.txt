@@ -1,0 +1,27 @@
+Model     : EfficientNetB0
+Test Set  : Mild (0.5x)
+Accuracy  : 21.92%
+Loss      : 2.4001
+
+              precision    recall  f1-score   support
+
+       angry       0.22      1.00      0.36      2828
+     disgust       0.00      0.00      0.00      1113
+        fear       0.00      0.00      0.00      1782
+       happy       0.00      0.00      0.00      2104
+     neutral       0.00      0.00      0.00      1595
+         sad       0.00      0.00      0.00      1698
+    surprise       0.00      0.00      0.00      1781
+
+    accuracy                           0.22     12901
+   macro avg       0.03      0.14      0.05     12901
+weighted avg       0.05      0.22      0.08     12901
+
+Confusion Matrix:
+[[2828    0    0    0    0    0    0]
+ [1113    0    0    0    0    0    0]
+ [1782    0    0    0    0    0    0]
+ [2104    0    0    0    0    0    0]
+ [1595    0    0    0    0    0    0]
+ [1698    0    0    0    0    0    0]
+ [1781    0    0    0    0    0    0]]

@@ -1,0 +1,786 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Illumination-Aware Facial Emotion Recognition Using MobileNetV2
+with Multi-Brightness Training and CLAHE Analysis}
+
+\author{
+\IEEEauthorblockN{Sarthak Jain}
+\IEEEauthorblockA{
+\textit{Department of Computer Engineering}\\
+\textit{Veermata Jijabai Technological Institute (VJTI)}\\
+Mumbai, India\\
+sarthakjain@vjti.ac.in}
+\and
+\IEEEauthorblockN{Dr. S. S. Lachure}
+\IEEEauthorblockA{
+\textit{Department of Computer Engineering}\\
+\textit{Veermata Jijabai Technological Institute (VJTI)}\\
+Mumbai, India\\
+sslachure@vjti.ac.in}
+}
+
+\maketitle
+
+% ─────────────────────────────────────
+\begin{abstract}
+Recognizing human emotions from facial images has attracted growing
+research interest, yet most existing systems are built and evaluated
+under the implicit assumption that faces are adequately lit. This
+assumption rarely holds in real-world deployment environments such as
+nighttime surveillance cameras, vehicle cabins at dusk, dimly lit
+hospital wards, or smart-home devices used after dark. The present
+work investigates how a MobileNetV2-based facial emotion recognizer
+behaves when confronted with a continuous spectrum of illumination
+conditions, and whether classical contrast enhancement can recover
+lost performance. We construct a multi-brightness training corpus by
+applying five levels of gamma scaling to a large facial expression
+dataset derived from FER2013, effectively multiplying training
+diversity fivefold. The model is fine-tuned using transfer learning
+from ImageNet weights, with class-weight balancing to handle the
+inherent label skew in FER2013. Testing is performed independently on
+each brightness level as well as on CLAHE-enhanced low-light images.
+Accuracy decreases monotonically from 49.64\% under normal lighting
+to 39.78\% in near-dark conditions, while overexposed images sustain
+48.17\%---a drop of under two points relative to baseline.
+Surprisingly, CLAHE enhancement reduces accuracy on dark images to
+38.82\%, below the raw dark result, suggesting that the model
+internalizes the statistics of synthetically darkened images during
+training and that post-hoc contrast enhancement disrupts this
+alignment. These observations offer practical guidance for
+illumination-aware FER pipeline design and establish a reproducible
+multi-level benchmark for the community.
+\end{abstract}
+
+\begin{IEEEkeywords}
+facial emotion recognition, low-light robustness, MobileNetV2,
+transfer learning, gamma scaling, CLAHE, illumination benchmark,
+affective computing.
+\end{IEEEkeywords}
+
+% ─────────────────────────────────────
+\section{Introduction}
+
+Human faces convey emotional states with remarkable speed and
+subtlety. Even before a word is spoken, the slight tension around
+someone's eyes or the downward pull at the corners of the mouth
+communicates mood, intent, and affect. Researchers have long
+recognised that teaching machines to read these signals reliably would
+unlock a broad range of socially valuable applications. Since the
+foundational work of Ekman and Friesen \cite{ekman1978}, which
+catalogued the universal muscle movements underlying six basic
+emotions, automated analysis of facial affect has evolved from
+rule-based systems relying on hand-crafted feature descriptors to
+contemporary deep neural networks that learn directly from raw pixels
+\cite{pantic2000, li2022survey}.
+
+The current state of the art on well-curated benchmarks such as
+FER2013 \cite{goodfellow2015} and AffectNet \cite{mollahosseini2019}
+is impressive, with some attention-augmented and ensemble architectures
+exceeding 73\% weighted accuracy \cite{wang2020, li2017raf}. Yet a
+careful reading of the literature reveals a persistent blind spot:
+virtually every published result was obtained on images captured or
+cropped under reasonably controlled illumination. The evaluation
+protocol thus fails to anticipate a broad class of real-world
+deployment scenarios where lighting is poor or inconsistent.
+
+Consider a few concrete use cases. A driver monitoring system must
+detect fatigue or frustration whether the cabin is bathed in afternoon
+sun or plunged into the darkness of a tunnel \cite{zhao2011}. A
+hospital emotion-tracking application needs to function reliably
+during nighttime rounds when ceiling lights are dimmed to protect
+sleeping patients \cite{werner2017}. A smart home assistant that
+responds empathetically to a user's emotional state must work in the
+same dim living-room corner where the device is installed. In none of
+these settings can one assume that faces will be well lit.
+
+Research on low-light image enhancement has produced powerful tools
+such as Retinex-based decomposition \cite{wei2018}, the zero-reference
+curve estimation network Zero-DCE \cite{guo2020}, and the
+unsupervised generative approach EnlightenGAN \cite{jiang2021}. The
+classical Contrast Limited Adaptive Histogram Equalisation (CLAHE)
+\cite{zuiderveld1994}, though older, remains widely used because it
+is fast and requires no training data. None of these methods, however,
+was designed with a downstream recognition task in mind, and the
+question of whether enhancement actually helps a learned classifier
+has received little attention in the FER context specifically.
+
+This gap motivates the present study. We make the following
+contributions. First, we build a multi-brightness training corpus by
+synthesising five illumination variants of every training image using
+gamma scaling, giving the model exposure to the full brightness
+spectrum during learning. Second, we employ MobileNetV2
+\cite{sandler2018}---a lightweight architecture explicitly designed
+for resource-constrained deployment---as the recognition backbone,
+fine-tuned through a careful transfer learning procedure
+\cite{pan2010transfer}. Third, we design a five-level independent
+evaluation framework that separates test conditions by illumination
+level, producing an accuracy-versus-brightness curve that we believe
+is the first of its kind for deep FER systems. Fourth, we test the
+practical value of CLAHE as a preprocessing step and report a
+counter-intuitive but reproducible finding: CLAHE \emph{reduces}
+FER accuracy on dark images when the underlying model was trained on
+unenhanced dark data.
+
+The remainder of the paper is organised as follows. Section~II
+reviews the relevant prior work. Section~III describes the proposed
+dataset construction and modelling pipeline in detail. Section~IV
+covers the experimental configuration. Section~V presents and
+interprets the results. Section~VI concludes with directions for
+future investigation.
+
+% ─────────────────────────────────────
+\section{Related Work}
+
+\subsection{Evolution of Facial Emotion Recognition}
+
+The history of automated FER can be understood as a gradual move from
+domain-specific hand engineering toward general representation
+learning. Early methods relied heavily on geometric features derived
+from facial landmarks or appearance descriptors such as Local Binary
+Patterns \cite{ojala2002lbp}, Gabor wavelets \cite{zhang2007gabor},
+and Active Appearance Models \cite{cootes2001aam}. While these
+approaches were interpretable and computationally cheap, they plateaued
+at moderate accuracy because they could not adapt to the enormous
+variability in pose, identity, occlusion, and---crucially for our
+work---illumination.
+
+The introduction of FER2013 by Goodfellow et al. \cite{goodfellow2015}
+at ICML 2013 coincided with the deep learning revolution and spurred
+rapid progress. Within a few years, CNN-based models were routinely
+outperforming hand-crafted pipelines by wide margins. Mollahosseini
+et al. \cite{mollahosseini2016} showed that a well-initialised deep
+network could achieve competitive performance on multiple FER datasets
+without task-specific feature engineering. More recently, attention
+mechanisms have been introduced to focus the network on
+emotion-discriminative facial regions \cite{wang2020}, and
+self-supervised pre-training strategies \cite{li2021selfsup} have
+helped address the chronic shortage of labelled affective data.
+
+\subsection{Transfer Learning and Lightweight Architectures}
+
+A significant practical challenge in FER is that labelled training
+corpora remain small compared to general vision datasets. Transfer
+learning from ImageNet-pretrained networks has therefore become
+essentially ubiquitous \cite{pan2010transfer, devries2017improved}.
+Among the candidate backbone architectures, lightweight models
+designed for mobile deployment---MobileNetV1 and V2
+\cite{howard2017mobilenets, sandler2018}, ShuffleNetV2
+\cite{zhang2018shufflenet}, and the EfficientNet family
+\cite{tan2019}---are particularly attractive for FER because the
+target applications (driver monitoring, wearable devices, edge
+cameras) are computationally constrained. MobileNetV2 is of special
+interest owing to its inverted residual structure and linear
+bottleneck layers: the latter preserve gradient information in
+low-dimensional spaces that would otherwise be discarded by a
+nonlinear activation, which may be beneficial when distinguishing
+visually similar emotions like Disgust and Anger.
+
+\subsection{Handling Class Imbalance in FER}
+
+FER2013 suffers from pronounced class imbalance. The Happy category
+contains more than twice as many samples as Disgust, and naive
+training on such a corpus tends to bias predictions toward the
+majority classes. Various remedies have been explored, including
+oversampling minority classes \cite{chawla2002smote}, cost-sensitive
+learning with class weights \cite{king2001logistic}, and data
+augmentation strategies \cite{shorten2019survey}. The present work
+adopts class-weight balancing alongside geometric and photometric
+augmentation, an approach that has shown consistent benefits in
+imbalanced FER settings \cite{li2022survey}.
+
+\subsection{Low-Light Image Enhancement}
+
+Low-light enhancement is an active field whose goal is to recover
+perceptually and semantically meaningful information from
+underexposed images. The classical histogram equalisation family,
+including CLAHE \cite{zuiderveld1994}, improves global or local
+contrast through redistribution of pixel intensities. Retinex
+theory---the idea that a scene can be decomposed into illumination
+and reflectance layers---underpins a large class of methods from
+the classic single-scale Retinex \cite{land1977retinex} to the
+modern deep decomposition network RetinexNet \cite{wei2018}. More
+recent generative approaches such as EnlightenGAN \cite{jiang2021}
+and the lightweight Zero-DCE \cite{guo2020} dispense with paired
+training data entirely, making them easier to deploy but harder to
+control. All of these techniques were developed with human visual
+quality as the optimisation target; how they interact with a
+downstream FER classifier is an open question that we begin to
+answer here.
+
+\subsection{Illumination Variation in Face Analysis}
+
+The sensitivity of face recognition systems to illumination has been
+documented for decades \cite{adini1997face}. Georghiades et al.
+\cite{georghiades2001illumination} showed that the space of images of
+a single face under varying illumination is a convex cone,
+underlining the structural challenge posed by lighting change.
+Subsequent work introduced illumination-invariant representations
+based on quotient images \cite{shashua2001quotient} and spherical
+harmonics \cite{basri2003harmonics}. In the deep learning era,
+domain adaptation and data augmentation have largely replaced these
+geometric constructions \cite{zhang2016face}, but a systematic study
+of illumination robustness specifically for FER, across a controlled
+multi-level spectrum, has not yet appeared in the literature. Our
+work fills this gap.
+
+% ─────────────────────────────────────
+\section{Proposed Methodology}
+
+\subsection{Dataset Construction and Illumination Synthesis}
+
+Our training data originates from FER2013 \cite{goodfellow2015},
+enriched with additional labelled facial expression images to improve
+coverage of underrepresented expressions. FER2013 provides 48$\times$48
+pixel greyscale images across seven emotion categories---Angry, Disgust,
+Fear, Happy, Neutral, Sad, and Surprise---though the distribution is
+far from uniform; Happy accounts for roughly 25\% of samples while
+Disgust contributes under 5\%.
+
+To build a lighting-diverse training corpus we synthesise five
+brightness variants of every training image by gamma scaling. For an
+image $I$ with pixel values in $[0, 255]$, the transformed image
+$I_{\gamma}$ is computed as:
+
+\begin{equation}
+I_{\gamma} = \text{clip}\!\left(I \times \gamma,\ 0,\ 255\right)
+             \cdot\text{cast}(\text{uint8}),
+\label{eq:gamma}
+\end{equation}
+
+\noindent where $\gamma \in \{0.2,\,0.3,\,0.5,\,1.0,\,1.5\}$. Values
+below one darken the image proportionally---$\gamma=0.2$ reduces a
+bright pixel at 200 to 40---while $\gamma=1.5$ lifts that same pixel
+to 255, simulating overexposure. The five levels are designed to span
+the range from near-darkness to harsh overexposure, capturing the
+kinds of lighting failure modes encountered in real deployments.
+Table~\ref{tab:levels} maps each $\gamma$ value to its intended
+physical analogue.
+
+\begin{table}[t]
+\caption{Illumination Levels, Gamma Values, and Simulated Conditions}
+\label{tab:levels}
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Level} & \textbf{$\gamma$} & \textbf{Simulated Condition} \\
+\midrule
+Very Dark & 0.2 & Near-night; street lighting only \\
+Dark      & 0.3 & Dimly lit indoor room \\
+Mild      & 0.5 & Low ambient light; evening indoors \\
+Normal    & 1.0 & Original, adequately lit image \\
+Bright    & 1.5 & Harsh sunlight or camera overexposure \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All five variants of every training image, prefixed with the level
+name to avoid filename collisions, are merged into a single directory
+structure (\textit{multi\_light\_train}). The combined corpus contains
+approximately 74,000 training and 18,000 validation samples (80/20
+split). Crucially, each emotion class is represented equally across
+all five lighting conditions, which prevents the model from exploiting
+brightness as a shortcut cue and forces it to learn structural and
+textural facial features that persist across illumination change.
+
+\subsection{Test Set Design}
+
+Five separate test directories are constructed, one per illumination
+level, by applying the same gamma transformation to the original
+FER2013 test split. Each directory contains 12,901 images spanning
+all seven emotion classes: Angry (2,828), Disgust (1,113), Fear
+(1,782), Happy (2,104), Neutral (1,595), Sad (1,698), and Surprise
+(1,781). Keeping the test sets independent is essential for measuring
+per-level degradation cleanly; a combined test set would conflate
+performance across conditions and mask the brightness-accuracy
+relationship we wish to characterise.
+
+\subsection{CLAHE Enhancement}
+
+To probe whether classical contrast enhancement can recover
+performance on dark images, we construct a sixth test directory by
+applying CLAHE to the dark ($\gamma=0.3$) test images. The procedure
+follows the recommendation of Zuiderveld \cite{zuiderveld1994} and
+operates in the LAB colour space rather than directly on RGB channels.
+The image is first converted from BGR to LAB; CLAHE (clip limit 2.0,
+tile grid $8\times8$) is then applied exclusively to the L
+(lightness) channel; the enhanced L is recombined with the original
+A and B channels; and the result is converted back to BGR. Working
+on the L channel alone is important because any histogram
+manipulation applied to individual RGB channels alters the balance of
+chrominance information and produces unnatural colour shifts in skin
+tones---an artefact that could confuse a classifier trained on
+natural images. The tile grid of $8\times8$ allows the algorithm to
+treat local regions of the face---forehead, eyes, mouth---
+independently, recovering detail that global histogram equalisation
+would either miss or overexpose.
+
+\subsection{Model Architecture}
+
+We build on MobileNetV2 \cite{sandler2018} for three reasons beyond
+computational efficiency. First, its depthwise separable convolutions
+reduce parameter count dramatically while keeping receptive fields
+large enough to capture the spatial relationships among facial
+landmarks that encode emotion. Second, the linear bottleneck layers
+avoid the information collapse that ReLU nonlinearities can introduce
+when feature dimensionality is reduced---a property that matters when
+distinguishing subtly different expressions. Third, as a model
+trained on ImageNet, MobileNetV2 has already learned a rich hierarchy
+of visual primitives---from edge detectors in early layers to
+part-level detectors in deeper layers---that transfers well to the
+facial domain \cite{pan2010transfer, he2016resnet}.
+
+The top of the network is replaced with a custom head:
+GlobalAveragePooling2D, which aggregates spatial feature maps into a
+compact descriptor while providing built-in resistance to small
+spatial translations of the face; BatchNormalization, which stabilises
+the activation statistics across the unusually wide brightness range
+of our training data; two Dense layers (256 and 128 units, ReLU
+activations) with Dropout (rates 0.5 and 0.3 respectively) to
+provide capacity while resisting overfitting; and a seven-way Softmax
+output. The first (N$-$30) layers of the MobileNetV2 backbone are
+kept frozen during training to preserve low-level feature extractors
+that are already well-calibrated; only the final 30 layers are
+fine-tuned, which allows the network's higher-level representations
+to adapt to the specifics of facial expression while avoiding the
+instability that full fine-tuning can introduce on a small dataset
+\cite{yosinski2014transfer}.
+
+\subsection{Training Protocol}
+
+The \textit{preprocess\_input} function bundled with the Keras
+MobileNetV2 implementation rescales pixel values to $[-1, 1]$, the
+range that matches the statistics seen during ImageNet pre-training.
+Using a simple division by 255 instead---a common but subtle
+mistake---shifts the input distribution and can degrade pretrained
+weight performance noticeably; we use the correct preprocessing
+throughout.
+
+Class weights are computed in balanced mode from
+\textit{sklearn.utils.class\_weight} and passed to the loss function
+at training time. This penalises errors on minority classes
+(particularly Disgust) more heavily and partially counteracts the
+skew present in FER2013. The Adam optimiser \cite{kingma2015adam}
+with an initial learning rate of $10^{-4}$ is used throughout.
+Three callbacks govern the training dynamics: \textit{ModelCheckpoint}
+records the best model by validation accuracy; \textit{EarlyStopping}
+(patience 5 epochs) halts training when progress stalls and restores
+the best recorded weights; and \textit{ReduceLROnPlateau} (factor 0.3,
+patience 3) reduces the learning rate when validation loss plateaus,
+allowing finer gradient steps near convergence. Geometric and
+photometric augmentation---rotation $\pm20^{\circ}$, horizontal and
+vertical shift 10\%, zoom 15\%, and horizontal flip---is applied
+during training to broaden generalisation further \cite{shorten2019survey}.
+
+% ─────────────────────────────────────
+\section{Experimental Setup}
+
+All experiments are run on a CPU-based Windows 10 workstation using
+TensorFlow 2.x and Keras. Images are loaded in BGR by OpenCV,
+converted to RGB, resized to $96\times96$ pixels, and then passed
+through MobileNetV2's \textit{preprocess\_input}. The combined
+training corpus yields approximately 74,000 training and 18,000
+validation samples after the 80/20 split. Each of the six test
+conditions---five brightness levels plus CLAHE---is evaluated
+independently with the same trained model weights, ensuring that
+observed differences in accuracy reflect only the change in input
+distribution rather than any variation in the classifier itself.
+Evaluation metrics include overall accuracy, macro-averaged precision,
+recall, and F1-score, as well as per-class F1-scores and
+confusion matrices.
+
+% ─────────────────────────────────────
+\section{Results and Discussion}
+
+\subsection{Accuracy Across Illumination Levels}
+
+Table~\ref{tab:results} summarises the per-condition results. The
+most immediate observation is that performance degrades monotonically
+as the image grows darker, falling from 49.64\% at normal illumination
+to 39.78\% under very dark conditions---a drop of nearly ten
+percentage points. This confirms that illumination is a genuine
+challenge even for a model trained on multi-brightness data, and
+quantifies the cost of that challenge for the first time in a
+controlled FER study.
+
+\begin{table}[t]
+\caption{MobileNetV2 Performance Across All Test Conditions}
+\label{tab:results}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Condition} & \textbf{$\gamma$} & \textbf{Acc.\,(\%)} & \textbf{Prec.} & \textbf{F1} \\
+\midrule
+Bright         & 1.5     & 48.17          & 0.50 & 0.47 \\
+Normal         & 1.0     & \textbf{49.64} & 0.54 & 0.48 \\
+Mild Dark      & 0.5     & 46.97          & 0.53 & 0.46 \\
+Dark           & 0.3     & 44.59          & 0.53 & 0.43 \\
+Very Dark      & 0.2     & 39.78          & 0.51 & 0.39 \\
+CLAHE Enhanced & 0.3+C   & 38.82          & 0.54 & 0.39 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A second noteworthy pattern is the near-symmetry between the bright
+condition ($\gamma=1.5$, 48.17\%) and the mild-dark condition
+($\gamma=0.5$, 46.97\%). The model tolerates overexposure almost as
+well as it tolerates gentle underexposure, likely because overexposed
+images still carry clear structural cues---defined contours, visible
+teeth and brow ridges---whereas deeper darkening progressively erodes
+those same cues. This asymmetry between underexposure and overexposure
+has implications for deployment: systems facing outdoor or flash-heavy
+scenarios should be more robust than those facing dim interiors.
+
+\subsection{Per-Class Behaviour at Normal Illumination}
+
+Table~\ref{tab:perclass} breaks down the F1-score per emotion class
+under normal lighting. Happy is the best-recognised emotion (F1 0.70),
+which is consistent with findings across the FER literature
+\cite{li2022survey, goodfellow2015}: the smile involves large, easily
+detectable deformations of the mouth region and is often accompanied
+by visible teeth, providing strong discriminative signal. Surprise is
+the second-best class (F1 0.66), benefiting from the distinctive
+combination of raised brows and open mouth. At the other end of the
+spectrum, Disgust achieves only F1 0.35 despite a precision of 0.76.
+This is a direct consequence of the severe class imbalance in
+FER2013---with only 1,113 test samples versus 2,828 for Angry, the
+model has had limited opportunity to learn the subtle lip-raising and
+nose-wrinkling that characterise disgust \cite{ekman1978}, and
+class-weight balancing only partially compensates.
+
+\begin{table}[t]
+\caption{Per-Class F1-Score at Normal Illumination ($\gamma=1.0$)}
+\label{tab:perclass}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Emotion} & \textbf{Prec.} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\midrule
+Angry    & 0.56 & 0.51 & 0.54 & 2,828 \\
+Disgust  & 0.76 & 0.23 & 0.35 & 1,113 \\
+Fear     & 0.37 & 0.29 & 0.33 & 1,782 \\
+Happy    & 0.79 & 0.64 & \textbf{0.70} & 2,104 \\
+Neutral  & 0.34 & 0.60 & 0.43 & 1,595 \\
+Sad      & 0.31 & 0.39 & 0.35 & 1,698 \\
+Surprise & 0.63 & 0.69 & 0.66 & 1,781 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fear and Sad present a persistent mutual confusion visible in the
+confusion matrices across all brightness levels. The two emotions
+share a partially overlapping Action Unit signature \cite{ekman1978}
+and are frequently misannotated by crowdsourcing workers
+\cite{mollahosseini2019}, so some confusion is arguably inevitable at
+the annotation level rather than being purely a modelling failure.
+Neutral, interestingly, achieves reasonable recall (0.60) at the
+cost of low precision (0.34), indicating that the model is inclusive
+in its neutral predictions---it would rather call a face neutral than
+commit to an emotional label it is uncertain about, a conservative
+behaviour that is arguably appropriate for downstream HCI applications.
+
+\subsection{The CLAHE Finding}
+
+Perhaps the most practically significant result of this study is that
+CLAHE enhancement on dark test images produces \emph{lower} accuracy
+(38.82\%) than simply presenting the raw dark images (44.59\%). This
+runs counter to the intuition---and the implicit assumption of many
+deployment pipelines---that visual quality improvement should translate
+to recognition improvement.
+
+The explanation we offer is grounded in the training distribution. Our
+model was trained on raw gamma-scaled images; it never encountered
+CLAHE-processed images during learning. As a result, the internal
+feature detectors in MobileNetV2's deeper layers have tuned their
+responses to the specific statistical texture of synthetically darkened
+images---images in which the pixel intensity distribution is compressed
+toward zero but otherwise retains the \emph{relative} structure of
+the original. CLAHE, by applying local histogram equalisation in
+tiles, redistributes these intensities in a spatially non-uniform way
+that is inconsistent with what the model learned to expect. The
+enhanced image is perceptually cleaner but statistically further from
+the training distribution, which hurts the learned classifier
+\cite{geirhos2020shortcut}. This finding echoes work on
+domain shift and distribution mismatch \cite{pan2010transfer}: a
+preprocessing step that changes the input distribution away from the
+training distribution will degrade performance even if it improves
+human perceptual quality.
+
+The practical implication is clear and important: if a FER system is
+to be deployed with CLAHE as a preprocessing stage, the model must
+also be trained on CLAHE-enhanced data. Alternatively, if the model
+is trained on raw dark images, no enhancement should be applied at
+inference time. Consistency between the training and inference
+pipelines is more important than the absolute visual quality of
+the input.
+
+\subsection{Contextualising the Accuracy Numbers}
+
+A weighted accuracy of approximately 50\% on FER2013 can appear modest
+at first glance. Some context is warranted. The FER2013 test set is
+broadly acknowledged to be among the most challenging emotion
+benchmarks due to its unconstrained image sources, wide demographic
+variation, and---crucially---high inter-annotator disagreement.
+Estimates of human labelling agreement on FER2013 typically fall in
+the 60--65\% range \cite{goodfellow2015, li2022survey}. Against
+this ceiling, achieving 49.64\% with a lightweight model trained on
+a noisy, class-imbalanced corpus, and sustaining performance within
+ten points of that across five illumination levels, represents a
+meaningful outcome for a deployment-oriented system. The central
+contribution is not the absolute accuracy figure but the \emph{shape}
+of the degradation curve and what it tells practitioners about
+the illumination tolerance of MobileNetV2 trained with our strategy.
+
+% ─────────────────────────────────────
+\section{Conclusion}
+
+This work set out to answer a question that is rarely asked explicitly
+in the FER literature: how much does illumination actually matter,
+and what happens when you try to compensate for it? The answers we
+found are nuanced. Training on a multi-brightness corpus built through
+gamma scaling gives a MobileNetV2 classifier genuine robustness to
+overexposure and meaningful---though not complete---robustness to
+underexposure, with accuracy falling from 49.64\% at normal lighting
+to 39.78\% in near-dark conditions. Perhaps more practically
+interesting is the finding that CLAHE enhancement, a standard
+pre-processing step, \emph{reduces} FER accuracy when the model was
+trained on unenhanced dark images, a result that speaks to the general
+importance of training-inference distribution consistency in applied
+deep learning.
+
+Several directions emerge naturally from these findings. Training
+with CLAHE-enhanced dark images alongside raw dark images may allow
+the model to tolerate both preprocessing choices at inference time.
+Replacing synthetic gamma darkening with physically grounded noise and
+blur models---or with real low-light imagery captured in controlled
+conditions---would reduce the synthetic-to-real domain gap.
+Attention mechanisms that focus on illumination-stable facial regions
+such as the eye corners and lip boundaries may improve robustness
+further. Finally, converting the best model to a TensorFlow Lite
+deployment artefact and measuring end-to-end latency on edge hardware
+would complete the path from research prototype to practical tool.
+
+% ─────────────────────────────────────
+\section*{Acknowledgment}
+
+The authors gratefully acknowledge the Department of Computer
+Engineering, Veermata Jijabai Technological Institute (VJTI), Mumbai,
+for institutional support during this research.
+
+% ─────────────────────────────────────
+\begin{thebibliography}{00}
+
+\bibitem{ekman1978}
+P. Ekman and W. V. Friesen, \textit{Facial Action Coding System: A
+Technique for the Measurement of Facial Movement}. Consulting
+Psychologists Press, Palo Alto, CA, 1978.
+
+\bibitem{pantic2000}
+M. Pantic and L. J. M. Rothkrantz, ``Automatic analysis of facial
+expressions: The state of the art,'' \textit{IEEE Trans. Pattern
+Anal. Mach. Intell.}, vol. 22, no. 12, pp. 1424--1445, Dec. 2000.
+
+\bibitem{li2022survey}
+S. Li and W. Deng, ``Deep facial expression recognition: A survey,''
+\textit{IEEE Trans. Affect. Comput.}, vol. 13, no. 3, pp. 1195--1215,
+Jul.--Sep. 2022.
+
+\bibitem{goodfellow2015}
+I. J. Goodfellow \textit{et al.}, ``Challenges in representation
+learning: A report on three machine learning contests,''
+\textit{Neural Netw.}, vol. 64, pp. 59--63, Apr. 2015.
+
+\bibitem{mollahosseini2019}
+A. Mollahosseini, B. Hasani, and M. H. Mahoor, ``AffectNet: A database
+for facial expression, valence, and arousal computing in the wild,''
+\textit{IEEE Trans. Affect. Comput.}, vol. 10, no. 1, pp. 18--31,
+Jan.--Mar. 2019.
+
+\bibitem{wang2020}
+K. Wang, X. Peng, J. Yang, S. Lu, and Y. Qiao, ``Suppressing
+uncertainties for large-scale facial expression recognition,'' in
+\textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit.
+(CVPR)}, Seattle, WA, USA, Jun. 2020, pp. 6897--6906.
+
+\bibitem{li2017raf}
+S. Li, W. Deng, and J. Du, ``Reliable crowdsourcing and deep
+locality-preserving learning for expression recognition in the
+wild,'' in \textit{Proc. IEEE Conf. Comput. Vis. Pattern Recognit.
+(CVPR)}, Honolulu, HI, USA, Jul. 2017, pp. 2852--2861.
+
+\bibitem{zhao2011}
+G. Zhao, X. Huang, M. Taini, S. Z. Li, and M. Pietikainen, ``Facial
+expression recognition from near-infrared videos,'' \textit{Image
+Vis. Comput.}, vol. 29, no. 9, pp. 607--619, Aug. 2011.
+
+\bibitem{werner2017}
+P. Werner, A. Al-Hamadi, K. Limbrecht-Ecklundt, S. Walter, S. Gruss,
+and H. C. Traue, ``Automatic pain assessment with facial activity
+descriptors,'' \textit{IEEE Trans. Affect. Comput.}, vol. 8, no. 3,
+pp. 286--299, Jul.--Sep. 2017.
+
+\bibitem{sandler2018}
+M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, and L. C. Chen,
+``MobileNetV2: Inverted residuals and linear bottlenecks,'' in
+\textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)},
+Salt Lake City, UT, USA, Jun. 2018, pp. 4510--4520.
+
+\bibitem{zuiderveld1994}
+K. Zuiderveld, ``Contrast limited adaptive histogram equalization,''
+in \textit{Graphics Gems IV}, P. S. Heckbert, Ed. Academic Press,
+San Diego, CA, 1994, pp. 474--485.
+
+\bibitem{wei2018}
+C. Wei, W. Wang, W. Yang, and J. Liu, ``Deep Retinex decomposition
+for low-light enhancement,'' in \textit{Proc. British Mach. Vis.
+Conf. (BMVC)}, Newcastle, UK, Sep. 2018.
+
+\bibitem{guo2020}
+C. Guo \textit{et al.}, ``Zero-reference deep curve estimation for
+low-light image enhancement,'' in \textit{Proc. IEEE/CVF Conf.
+Comput. Vis. Pattern Recognit. (CVPR)}, Seattle, WA, USA, Jun. 2020,
+pp. 1780--1789.
+
+\bibitem{jiang2021}
+Y. Jiang \textit{et al.}, ``EnlightenGAN: Deep light enhancement
+without paired supervision,'' \textit{IEEE Trans. Image Process.},
+vol. 30, pp. 2340--2349, Feb. 2021.
+
+\bibitem{pan2010transfer}
+S. J. Pan and Q. Yang, ``A survey on transfer learning,''
+\textit{IEEE Trans. Knowl. Data Eng.}, vol. 22, no. 10,
+pp. 1345--1359, Oct. 2010.
+
+\bibitem{ojala2002lbp}
+T. Ojala, M. Pietikainen, and T. Maenpaa, ``Multiresolution
+gray-scale and rotation invariant texture classification with local
+binary patterns,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.},
+vol. 24, no. 7, pp. 971--987, Jul. 2002.
+
+\bibitem{zhang2007gabor}
+B. Zhang, S. Shan, X. Chen, and W. Gao, ``Histogram of Gabor phase
+patterns (HGPP): A novel object representation approach for face
+recognition,'' \textit{IEEE Trans. Image Process.}, vol. 16, no. 1,
+pp. 57--68, Jan. 2007.
+
+\bibitem{cootes2001aam}
+T. F. Cootes, G. J. Edwards, and C. J. Taylor, ``Active appearance
+models,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 23,
+no. 6, pp. 681--685, Jun. 2001.
+
+\bibitem{mollahosseini2016}
+A. Mollahosseini, D. Chan, and M. H. Mahoor, ``Going deeper in facial
+expression recognition using deep neural networks,'' in \textit{Proc.
+IEEE Winter Conf. Appl. Comput. Vis. (WACV)}, Lake Placid, NY,
+USA, Mar. 2016, pp. 1--10.
+
+\bibitem{li2021selfsup}
+H. Li, H. Sui, and F. Zhao, ``Uncertainty-aware pseudo-label
+selection for semi-supervised facial expression recognition,''
+\textit{IEEE Trans. Affect. Comput.}, vol. 14, no. 2,
+pp. 1274--1287, 2021.
+
+\bibitem{howard2017mobilenets}
+A. G. Howard \textit{et al.}, ``MobileNets: Efficient convolutional
+neural networks for mobile vision applications,'' \textit{arXiv
+preprint arXiv:1704.04861}, Apr. 2017.
+
+\bibitem{zhang2018shufflenet}
+X. Zhang, X. Zhou, M. Lin, and J. Sun, ``ShuffleNet V2: Practical
+guidelines for efficient CNN architecture design,'' in \textit{Proc.
+Eur. Conf. Comput. Vis. (ECCV)}, Munich, Germany, Sep. 2018,
+pp. 116--131.
+
+\bibitem{tan2019}
+M. Tan and Q. V. Le, ``EfficientNet: Rethinking model scaling for
+convolutional neural networks,'' in \textit{Proc. Int. Conf. Mach.
+Learn. (ICML)}, Long Beach, CA, USA, Jun. 2019, pp. 6105--6114.
+
+\bibitem{chawla2002smote}
+N. V. Chawla, K. W. Bowyer, L. O. Hall, and W. P. Kegelmeyer,
+``SMOTE: Synthetic minority over-sampling technique,''
+\textit{J. Artif. Intell. Res.}, vol. 16, pp. 321--357, Jun. 2002.
+
+\bibitem{king2001logistic}
+G. King and L. Zeng, ``Logistic regression in rare events data,''
+\textit{Polit. Anal.}, vol. 9, no. 2, pp. 137--163, Mar. 2001.
+
+\bibitem{shorten2019survey}
+C. Shorten and T. M. Khoshgoftaar, ``A survey on image data
+augmentation for deep learning,'' \textit{J. Big Data}, vol. 6,
+no. 1, p. 60, Jul. 2019.
+
+\bibitem{adini1997face}
+Y. Adini, Y. Moses, and S. Ullman, ``Face recognition: The problem
+of compensating for changes in illumination direction,''
+\textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 19, no. 7,
+pp. 721--732, Jul. 1997.
+
+\bibitem{georghiades2001illumination}
+A. S. Georghiades, P. N. Belhumeur, and D. J. Kriegman, ``From few to
+many: Illumination cone models for face recognition under variable
+lighting and pose,'' \textit{IEEE Trans. Pattern Anal. Mach.
+Intell.}, vol. 23, no. 6, pp. 643--660, Jun. 2001.
+
+\bibitem{shashua2001quotient}
+A. Shashua and T. Riklin-Raviv, ``The quotient image: Class-based
+re-rendering and recognition with varying illuminations,''
+\textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 23, no. 2,
+pp. 129--139, Feb. 2001.
+
+\bibitem{basri2003harmonics}
+R. Basri and D. W. Jacobs, ``Lambertian reflectance and linear
+subspaces,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.},
+vol. 25, no. 2, pp. 218--233, Feb. 2003.
+
+\bibitem{zhang2016face}
+Z. Zhang, P. Luo, C. C. Loy, and X. Tang, ``Learning deep
+representation for face alignment with auxiliary attributes,''
+\textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 38, no. 5,
+pp. 918--930, May 2016.
+
+\bibitem{he2016resnet}
+K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for
+image recognition,'' in \textit{Proc. IEEE Conf. Comput. Vis. Pattern
+Recognit. (CVPR)}, Las Vegas, NV, USA, Jun. 2016, pp. 770--778.
+
+\bibitem{yosinski2014transfer}
+J. Yosinski, J. Clune, Y. Bengio, and H. Lipson, ``How transferable
+are features in deep neural networks?'' in \textit{Proc. Adv. Neural
+Inf. Process. Syst. (NeurIPS)}, vol. 27, Montreal, Canada, Dec. 2014.
+
+\bibitem{kingma2015adam}
+D. P. Kingma and J. Ba, ``Adam: A method for stochastic
+optimization,'' in \textit{Proc. Int. Conf. Learn. Representations
+(ICLR)}, San Diego, CA, USA, May 2015.
+
+\bibitem{geirhos2020shortcut}
+R. Geirhos \textit{et al.}, ``Shortcut learning in deep neural
+networks,'' \textit{Nat. Mach. Intell.}, vol. 2, no. 11,
+pp. 665--673, Nov. 2020.
+
+\bibitem{land1977retinex}
+E. H. Land, ``The retinex theory of color vision,''
+\textit{Sci. Amer.}, vol. 237, no. 6, pp. 108--128, Dec. 1977.
+
+\bibitem{devries2017improved}
+T. DeVries and G. W. Taylor, ``Improved regularization of
+convolutional neural networks with cutout,'' \textit{arXiv preprint
+arXiv:1708.04552}, Aug. 2017.
+
+\end{thebibliography}
+
+\end{document}

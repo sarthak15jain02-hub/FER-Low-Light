@@ -1,0 +1,27 @@
+Model     : MobileNetV2
+Test Set  : Normal (1.0x)
+Accuracy  : 11.41%
+Loss      : 22.3371
+
+              precision    recall  f1-score   support
+
+       angry       0.58      0.03      0.06      2828
+     disgust       0.08      0.88      0.15      1113
+        fear       0.46      0.02      0.04      1782
+       happy       0.77      0.07      0.12      2104
+     neutral       0.32      0.02      0.04      1595
+         sad       0.22      0.01      0.02      1698
+    surprise       0.80      0.10      0.17      1781
+
+    accuracy                           0.11     12901
+   macro avg       0.46      0.16      0.09     12901
+weighted avg       0.50      0.11      0.08     12901
+
+Confusion Matrix:
+[[  90 2702    9    4   10    8    5]
+ [  33  979    5   17   39   35    5]
+ [  18 1701   36    5    2    8   12]
+ [   4 1939    3  141    7    4    6]
+ [   0 1526    4    6   36   11   12]
+ [   6 1647    5    4   15   19    2]
+ [   3 1581   16    7    3    0  171]]

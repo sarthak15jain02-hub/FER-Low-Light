@@ -1,0 +1,7 @@
+Model,TestSet,Accuracy,Precision,Recall,F1
+EfficientNetB0,Bright (1.5x),30.52%,0.453,0.346,0.316
+EfficientNetB0,Normal (1.0x),28.26%,0.559,0.327,0.305
+EfficientNetB0,Mild (0.5x),38.11%,0.548,0.423,0.401
+EfficientNetB0,Dark (0.3x),41.76%,0.532,0.45,0.428
+EfficientNetB0,Very Dark(0.2),46.86%,0.516,0.492,0.467
+EfficientNetB0,CLAHE Enhanced,34.25%,0.496,0.384,0.362
