@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Facial Emotion Recognition — Complete Study Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --border: #252a38;
+    --accent: #5b8af5;
+    --accent2: #f5a623;
+    --accent3: #4ecdc4;
+    --accent4: #ff6b6b;
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --code-bg: #0a0c10;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lora', Georgia, serif;
+    font-size: 16px;
+    line-height: 1.8;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 60px 20px;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, #1a2444 0%, var(--bg) 70%);
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 50%, rgba(91,138,245,0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(78,205,196,0.06) 0%, transparent 40%);
+    pointer-events: none;
+  }
+
+  .hero-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent3);
+    border: 1px solid rgba(78,205,196,0.3);
+    padding: 6px 18px;
+    border-radius: 100px;
+    margin-bottom: 32px;
+    display: inline-block;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 6vw, 80px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    max-width: 900px;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 span { color: var(--accent); }
+
+  .hero-sub {
+    font-family: 'Lora', serif;
+    font-size: 18px;
+    color: var(--muted);
+    max-width: 580px;
+    font-style: italic;
+    margin-bottom: 48px;
+  }
+
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    max-width: 800px;
+    width: 100%;
+  }
+
+  .toc-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: left;
+    text-decoration: none;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .toc-item:hover {
+    border-color: var(--accent);
+    background: rgba(91,138,245,0.08);
+    transform: translateY(-2px);
+  }
+
+  .toc-num {
+    font-size: 10px;
+    color: var(--muted);
+    min-width: 20px;
+  }
+
+  /* MAIN */
+  main { max-width: 900px; margin: 0 auto; padding: 20px 24px 100px; }
+
+  /* SECTION */
+  .section {
+    margin-bottom: 80px;
+    scroll-margin-top: 80px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 36px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(91,138,245,0.1);
+    border: 1px solid rgba(91,138,245,0.2);
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .section h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+
+  .card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--accent2);
+  }
+
+  .card p { color: #c8cad8; }
+
+  .card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width: 600px) { .card-row { grid-template-columns: 1fr; } }
+
+  /* CONCEPT BOX */
+  .concept {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    padding: 20px 24px;
+    margin: 20px 0;
+  }
+
+  .concept .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .concept .term {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .concept p { color: #b8bcd0; font-size: 15px; }
+
+  /* ANALOGY */
+  .analogy {
+    background: rgba(245,166,35,0.07);
+    border: 1px solid rgba(245,166,35,0.2);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 16px 0;
+    font-style: italic;
+    color: #d4b88a;
+    font-size: 15px;
+  }
+
+  .analogy::before {
+    content: '💡 Think of it this way: ';
+    font-style: normal;
+    font-weight: 600;
+    color: var(--accent2);
+  }
+
+  /* CODE */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 16px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: #a8d8a8;
+    overflow-x: auto;
+    line-height: 1.7;
+    white-space: pre;
+  }
+
+  .code-comment { color: var(--muted); }
+  .code-keyword { color: #ff9980; }
+  .code-string { color: #ffd080; }
+  .code-num { color: #80d4ff; }
+
+  /* TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+
+  th {
+    background: var(--surface2);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(37,42,56,0.5);
+    color: #c0c4d8;
+    vertical-align: top;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* PIPELINE */
+  .pipeline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 24px 0;
+  }
+
+  .pipe-step {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent3);
+  }
+
+  .pipe-arrow {
+    color: var(--muted);
+    font-size: 18px;
+  }
+
+  /* ARCH */
+  .arch-layer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin: 6px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: border-color 0.2s;
+  }
+
+  .arch-layer:hover { border-color: var(--accent); }
+
+  .arch-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .arch-desc { font-size: 13px; color: var(--muted); max-width: 400px; text-align: right; }
+
+  /* VIVA */
+  .viva-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .viva-q {
+    padding: 18px 24px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    user-select: none;
+  }
+
+  .viva-q:hover { background: rgba(255,255,255,0.02); }
+
+  .viva-q .q-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(91,138,245,0.1);
+    padding: 2px 8px;
+    border-radius: 4px;
+    min-width: 32px;
+    text-align: center;
+    margin-top: 2px;
+  }
+
+  .viva-q .toggle {
+    color: var(--muted);
+    font-size: 20px;
+    line-height: 1;
+    min-width: 24px;
+    text-align: center;
+    transition: transform 0.2s;
+  }
+
+  .viva-a {
+    display: none;
+    padding: 0 24px 20px 24px;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+  }
+
+  .viva-a.open { display: block; }
+  .viva-q.open .toggle { transform: rotate(45deg); }
+
+  .viva-a p { color: #b0b4cc; font-size: 15px; margin-bottom: 12px; }
+  .viva-a p:last-child { margin-bottom: 0; }
+
+  /* HIGHLIGHT */
+  .highlight {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .highlight2 { color: var(--accent2); font-weight: 600; }
+  .highlight3 { color: var(--accent3); font-weight: 600; }
+  .highlight4 { color: var(--accent4); font-weight: 600; }
+
+  /* METRIC CARDS */
+  .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
+  @media(max-width: 500px) { .metric-row { grid-template-columns: 1fr; } }
+
+  .metric {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .metric-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .metric-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* USE CASE */
+  .usecase-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width: 600px) { .usecase-grid { grid-template-columns: 1fr; } }
+
+  .usecase-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .usecase-card:hover { border-color: var(--accent3); transform: translateY(-3px); }
+
+  .usecase-icon { font-size: 28px; margin-bottom: 12px; }
+  .usecase-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 8px; color: var(--accent3); }
+  .usecase-desc { font-size: 14px; color: #a0a4bc; line-height: 1.6; }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 60px 0; }
+
+  /* STICKY NAV */
+  .sticky-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: rgba(13,15,20,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    z-index: 100;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-x: auto;
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--accent);
+    white-space: nowrap;
+    margin-right: 8px;
+  }
+
+  .nav-link {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    padding: 4px 10px;
+    border-radius: 6px;
+    transition: all 0.15s;
+  }
+
+  .nav-link:hover { color: var(--text); background: var(--surface2); }
+
+  /* OFFSET FOR NAV */
+  main { padding-top: 70px; }
+
+  ul { padding-left: 20px; }
+  ul li { margin-bottom: 8px; color: #b0b4cc; }
+
+  .warn-box {
+    background: rgba(255,107,107,0.07);
+    border: 1px solid rgba(255,107,107,0.25);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin: 16px 0;
+    font-size: 15px;
+    color: #e8a0a0;
+  }
+
+  .warn-box strong { color: var(--accent4); }
+
+  .tip-box {
+    background: rgba(78,205,196,0.06);
+    border: 1px solid rgba(78,205,196,0.2);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin: 16px 0;
+    font-size: 15px;
+    color: #9ad8d5;
+  }
+
+  .tip-box strong { color: var(--accent3); }
+</style>
+</head>
+<body>
+
+<!-- STICKY NAV -->
+<nav class="sticky-nav">
+  <span class="nav-logo">FER Guide</span>
+  <a class="nav-link" href="#overview">Overview</a>
+  <a class="nav-link" href="#dataset">Dataset</a>
+  <a class="nav-link" href="#preprocessing">Preprocessing</a>
+  <a class="nav-link" href="#model">Model</a>
+  <a class="nav-link" href="#training">Training</a>
+  <a class="nav-link" href="#architecture">Architecture</a>
+  <a class="nav-link" href="#results">Results</a>
+  <a class="nav-link" href="#realtime">Real-Time</a>
+  <a class="nav-link" href="#applications">Applications</a>
+  <a class="nav-link" href="#viva">Viva Q&A</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">Final Year Project · Complete Study Guide</div>
+  <h1>Facial <span>Emotion</span><br>Recognition System</h1>
+  <p class="hero-sub">Everything you need to explain your project confidently to your professor — every term, every concept, every decision.</p>
+  <div class="toc-grid">
+    <a class="toc-item" href="#overview"><span class="toc-num">01</span> Overview</a>
+    <a class="toc-item" href="#dataset"><span class="toc-num">02</span> Dataset</a>
+    <a class="toc-item" href="#preprocessing"><span class="toc-num">03</span> Preprocessing</a>
+    <a class="toc-item" href="#model"><span class="toc-num">04</span> Model</a>
+    <a class="toc-item" href="#training"><span class="toc-num">05</span> Training</a>
+    <a class="toc-item" href="#architecture"><span class="toc-num">06</span> Architecture</a>
+    <a class="toc-item" href="#results"><span class="toc-num">07</span> Results</a>
+    <a class="toc-item" href="#realtime"><span class="toc-num">08</span> Real-Time</a>
+    <a class="toc-item" href="#applications"><span class="toc-num">09</span> Applications</a>
+    <a class="toc-item" href="#viva"><span class="toc-num">10</span> Viva Q&A</a>
+  </div>
+</div>
+
+<main>
+
+<!-- ===== SECTION 1: OVERVIEW ===== -->
+<section class="section" id="overview">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <h2>Project Overview — What Did You Build?</h2>
+  </div>
+
+  <div class="card">
+    <h3>The Big Picture</h3>
+    <p>You built a <span class="highlight">Facial Emotion Recognition (FER) system</span> — a program that looks at a human face and automatically determines the emotion being expressed. It works on still images and also in real-time using a webcam.</p>
+    <br>
+    <p>The unique contribution of your project is testing and training under <span class="highlight2">low-light conditions</span> — making the system more practical for real-world use (e.g. driving at night, dimly lit offices, hospitals).</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">Core Term</div>
+    <div class="term">Facial Emotion Recognition (FER)</div>
+    <p>The automatic identification of human emotions from facial expressions using computer vision and deep learning. The system maps pixel patterns in an image to one of several emotional categories (e.g., Happy, Sad, Angry).</p>
+  </div>
+
+  <div class="analogy">
+    Your system does what a human does naturally — looks at a face and says "they look happy" — except it does it using math and learned patterns, not intuition.
+  </div>
+
+  <div class="card">
+    <h3>7 Emotion Classes Your Model Detects</h3>
+    <table>
+      <tr><th>Class</th><th>Facial Cues</th><th>Frequency in Real Life</th></tr>
+      <tr><td>😊 Happy</td><td>Raised cheeks, visible teeth, upturned lips</td><td>Very common</td></tr>
+      <tr><td>😢 Sad</td><td>Downturned mouth, drooping eyelids</td><td>Common</td></tr>
+      <tr><td>😠 Angry</td><td>Furrowed brow, tightened jaw</td><td>Common</td></tr>
+      <tr><td>😐 Neutral</td><td>Relaxed, no strong expression</td><td>Very common</td></tr>
+      <tr><td>😱 Surprise</td><td>Wide eyes, open mouth, raised eyebrows</td><td>Less common</td></tr>
+      <tr><td>😨 Fear</td><td>Wide eyes, raised brows, tense mouth</td><td>Rare in datasets</td></tr>
+      <tr><td>🤢 Disgust</td><td>Wrinkled nose, raised upper lip</td><td>Very rare</td></tr>
+    </table>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SECTION 2: DATASET ===== -->
+<section class="section" id="dataset">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <h2>Dataset — Your Training Data</h2>
+  </div>
+
+  <div class="card">
+    <h3>What is a Dataset?</h3>
+    <p>A dataset is a large collection of labeled examples used to teach the model. Think of it like a textbook — the model reads thousands of face images and learns what each emotion looks like from these examples.</p>
+  </div>
+
+  <div class="analogy">
+    You can't teach a child what "happy" means just by telling them the word. You show them hundreds of examples — smiling faces, laughing people — and eventually they recognize it. Your model learns the same way.
+  </div>
+
+  <div class="concept">
+    <div class="label">Dataset Used</div>
+    <div class="term">FER-2013 Style Dataset</div>
+    <p>A standard benchmark dataset for facial emotion recognition. Images are grayscale, 48×48 pixels, each labeled with one of 7 emotion classes. You used a variant stored in <span style="color:var(--accent3); font-family:'DM Mono',monospace;">data/archive/train/</span> and <span style="color:var(--accent3); font-family:'DM Mono',monospace;">data/archive/test/</span> folders.</p>
+  </div>
+
+  <div class="card-row">
+    <div class="card">
+      <h3>⚠️ Class Imbalance</h3>
+      <p><span class="highlight2">Class imbalance</span> means some emotions have many more images than others. For example, "Happy" might have 8,000 images while "Disgust" has only 400.</p>
+      <br>
+      <p>This is a problem because the model gets lazy — it learns to predict the common class more often, ignoring rare classes.</p>
+    </div>
+    <div class="card">
+      <h3>🔧 How You Fixed It</h3>
+      <p>You used <span class="highlight">Class Weights</span> — a technique that tells the model to pay more attention to rare classes during training. Rare class → higher weight → more penalty for getting it wrong.</p>
+      <div class="analogy" style="margin-top:12px; font-size:13px;">Like giving extra marks for correctly answering rare questions in an exam.</div>
+    </div>
+  </div>
+
+  <div class="concept">
+    <div class="label">Your Original Contribution</div>
+    <div class="term">Low-Light Data Generation</div>
+    <p>Real-world environments are often dark. Most FER datasets only have well-lit images. You synthetically created low-light versions of all training images by multiplying pixel values by 0.3 (reducing brightness to 30%). This simulates dark environments without needing new data.</p>
+  </div>
+
+  <div class="code-block"><span class="code-comment"># How you created low-light images</span>
+low_light_img = original_img * <span class="code-num">0.3</span>  <span class="code-comment"># Reduce brightness to 30%</span>
+
+<span class="code-comment"># Combined dataset structure</span>
+combined_train = normal_images + low_light_images
+<span class="code-comment"># Result: Model learns BOTH conditions</span></div>
+
+  <div class="analogy">
+    Imagine training to read in a bright library AND a dark room. When the lights go off, you're still able to read — just slightly slower. That's what you did for your model.
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SECTION 3: PREPROCESSING ===== -->
+<section class="section" id="preprocessing">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <h2>Preprocessing — Preparing the Data</h2>
+  </div>
+
+  <div class="card">
+    <h3>Why Preprocess?</h3>
+    <p>Raw images from a dataset are messy — different sizes, different color formats, wildly different pixel value ranges. Neural networks need <span class="highlight">clean, consistent, normalized input</span>. Preprocessing is the cleaning stage before training begins.</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">Step 1</div>
+    <div class="term">Resizing → 96×96 pixels</div>
+    <p>All images are resized to exactly 96×96 pixels. This is necessary because a neural network has a fixed input layer — it cannot handle variable-sized images. You chose 96×96 (larger than the original 48×48) to give the model more detail to learn from.</p>
+  </div>
+  <div class="analogy">Like cropping and resizing all photos to the same frame size before putting them in an album — consistency is key.</div>
+
+  <div class="concept">
+    <div class="label">Step 2</div>
+    <div class="term">Normalization → img / 255.0</div>
+    <p>Pixel values normally range from 0 to 255. Dividing by 255 scales them to a range of 0.0 to 1.0. This is called normalization. It helps the neural network learn faster and more stably because the numbers are smaller and more consistent.</p>
+  </div>
+  <div class="analogy">Imagine grading all tests out of 1.0 instead of 255. It's the same information, just easier to compare and work with mathematically.</div>
+
+  <div class="concept">
+    <div class="label">Step 3</div>
+    <div class="term">Color Conversion — BGR → RGB</div>
+    <p>OpenCV (the library used to load images) reads images in BGR format (Blue-Green-Red). But MobileNetV2 was pretrained on RGB images (Red-Green-Blue). If you feed it BGR, the colors are wrong and accuracy drops. Converting to RGB fixes this mismatch.</p>
+  </div>
+  <div class="analogy">Like reading a book in the correct language vs. a mirrored version — the letters are the same but the meaning breaks down.</div>
+
+  <div class="concept">
+    <div class="label">Step 4</div>
+    <div class="term">Data Augmentation</div>
+    <p>Augmentation means artificially creating new training images by applying random transformations to existing ones. This gives the model more variety without needing more real data. You used: random rotation, zoom, horizontal flip, and brightness changes.</p>
+  </div>
+
+  <table>
+    <tr><th>Augmentation</th><th>What It Does</th><th>Why It Helps</th></tr>
+    <tr><td>Rotation</td><td>Tilts the face slightly (±20°)</td><td>Model learns to handle tilted heads</td></tr>
+    <tr><td>Zoom</td><td>Zooms in/out slightly</td><td>Handles close-up vs distant faces</td></tr>
+    <tr><td>Horizontal Flip</td><td>Mirrors the image</td><td>Doubles training data effectively</td></tr>
+    <tr><td>Brightness</td><td>Darkens or lightens randomly</td><td>Adds more lighting variation</td></tr>
+  </table>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SECTION 4: MODEL ===== -->
+<section class="section" id="model">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <h2>The Model — MobileNetV2 + Transfer Learning</h2>
+  </div>
+
+  <div class="concept">
+    <div class="label">Core Concept</div>
+    <div class="term">What is a Neural Network?</div>
+    <p>A neural network is a mathematical model loosely inspired by the human brain. It consists of layers of interconnected nodes (neurons). Each connection has a weight. During training, these weights are adjusted so that when the network sees a face image, it correctly outputs the emotion.</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">Core Concept</div>
+    <div class="term">What is a CNN (Convolutional Neural Network)?</div>
+    <p>A CNN is a special type of neural network designed for images. Instead of looking at each pixel individually, it uses filters (small grids of numbers) that slide across the image detecting patterns — edges, shapes, textures. Early layers detect simple patterns (edges); deeper layers detect complex ones (nose shapes, eye positions).</p>
+  </div>
+  <div class="analogy">CNNs work like human vision — your eyes don't analyze each pixel separately. They detect shapes, then objects. A CNN does the same mathematically.</div>
+
+  <div class="concept">
+    <div class="label">Key Choice</div>
+    <div class="term">Transfer Learning — The Most Important Decision</div>
+    <p>Transfer learning means taking a model that was already trained on a large dataset and reusing it for your specific task. You used MobileNetV2 which was trained on <span class="highlight">ImageNet</span> — 1.2 million images across 1,000 categories. It already knows how to detect edges, textures, shapes, and object parts.</p>
+  </div>
+  <div class="analogy">Imagine hiring a general doctor to become a dermatologist. They already know human anatomy, biology, and medical reasoning. You just need to give them extra training in skin conditions — not start from zero. Transfer learning is the same: take existing knowledge, fine-tune for your problem.</div>
+
+  <div class="card">
+    <h3>Why MobileNetV2 Specifically?</h3>
+    <table>
+      <tr><th>Feature</th><th>What It Means</th><th>Why It Matters For You</th></tr>
+      <tr><td>Lightweight</td><td>Only 3.4M parameters</td><td>Trains fast even without a GPU</td></tr>
+      <tr><td>Pretrained</td><td>Knows ImageNet features</td><td>Needs less emotion data to learn</td></tr>
+      <tr><td>Depthwise Separable Convolutions</td><td>Splits convolution into 2 cheaper steps</td><td>Much faster than regular CNNs</td></tr>
+      <tr><td>Inverted Residuals</td><td>Expands then compresses channels</td><td>Better feature extraction per computation</td></tr>
+    </table>
+  </div>
+
+  <div class="card-row">
+    <div class="card">
+      <h3>❌ Why NOT Custom CNN?</h3>
+      <ul>
+        <li>Needs millions of images to learn from scratch</li>
+        <li>Slow to train without powerful hardware</li>
+        <li>Likely to overfit with a small dataset</li>
+        <li>Takes weeks to get decent accuracy</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>❌ Why NOT ResNet?</h3>
+      <ul>
+        <li>Much heavier (25M+ parameters)</li>
+        <li>Overkill for emotion detection</li>
+        <li>Slower training and inference</li>
+        <li>Not suitable for real-time webcam use</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="concept">
+    <div class="label">Technique</div>
+    <div class="term">Fine-Tuning — How You Adapted MobileNetV2</div>
+    <p>You froze the early layers of MobileNetV2 (their weights don't change during training) and only trained the last few layers plus your new classification head. This preserves the general feature knowledge while allowing the model to specialize in emotions.</p>
+  </div>
+
+  <div class="code-block"><span class="code-comment"># Freeze base model layers</span>
+base_model.trainable = <span class="code-keyword">False</span>
+
+<span class="code-comment"># Only train YOUR new top layers</span>
+<span class="code-comment"># Early layers → detect edges (already perfect)</span>
+<span class="code-comment"># Later layers → detect emotion-specific features</span></div>
+
+  <div class="concept">
+    <div class="label">Technical Detail</div>
+    <div class="term">Depthwise Separable Convolution (Why MobileNet is Fast)</div>
+    <p>Normal convolution applies a single filter across all color channels simultaneously. Depthwise separable convolution splits this into two steps: (1) apply a separate filter to each channel independently, (2) combine results with 1×1 convolutions. This achieves similar results at ~8–9× less computation.</p>
+  </div>
+  <div class="analogy">Normal convolution = one chef cooking all ingredients together. Depthwise separable = each chef handles one ingredient, then they combine — faster and more efficient overall.</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SECTION 5: TRAINING ===== -->
+<section class="section" id="training">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <h2>Training — How the Model Learns</h2>
+  </div>
+
+  <div class="concept">
+    <div class="label">Core Concept</div>
+    <div class="term">Loss Function — categorical_crossentropy</div>
+    <p>The loss function measures how wrong the model's prediction is. For multi-class problems (7 emotions), categorical cross-entropy compares the predicted probability distribution to the correct label. If the model predicts 90% Happy when the true label is Happy — low loss. If it predicts 90% Happy when the true label is Sad — very high loss. Training is the process of minimizing this loss.</p>
+  </div>
+  <div class="analogy">The loss function is like a score in reverse — 0 is perfect, high is bad. Training = minimizing your bad score by adjusting the model's weights.</div>
+
+  <div class="concept">
+    <div class="label">Core Concept</div>
+    <div class="term">Optimizer — Adam</div>
+    <p>The optimizer determines how the model adjusts its weights to reduce loss. Adam (Adaptive Moment Estimation) is a sophisticated algorithm that adapts the learning rate individually for each weight based on recent gradient history. It converges faster and more reliably than older optimizers like SGD.</p>
+  </div>
+  <div class="analogy">SGD is like hiking with fixed-size steps. Adam is like hiking with smart steps — big steps on flat ground, tiny careful steps near cliffs. It reaches the destination faster.</div>
+
+  <div class="concept">
+    <div class="label">Core Concept</div>
+    <div class="term">Overfitting — The Enemy</div>
+    <p>Overfitting happens when a model memorizes the training data instead of learning general patterns. It performs great on training images but fails on new, unseen images. Signs: training accuracy is 95%, but validation accuracy is only 55%.</p>
+  </div>
+  <div class="analogy">A student who memorizes every past exam question word-for-word but can't answer a slightly rephrased version. They've memorized, not understood. Overfitting is the same problem.</div>
+
+  <div class="card">
+    <h3>Techniques You Used to Prevent Overfitting</h3>
+    <table>
+      <tr><th>Technique</th><th>How It Works</th><th>Effect</th></tr>
+      <tr><td>Dropout (0.4)</td><td>Randomly turns off 40% of neurons during training</td><td>Forces model to learn redundant paths; can't rely on any single neuron</td></tr>
+      <tr><td>Data Augmentation</td><td>Creates synthetic variations of training images</td><td>Model sees more variety; generalizes better</td></tr>
+      <tr><td>Batch Normalization</td><td>Normalizes outputs of each layer</td><td>Smoother training; acts as mild regularizer</td></tr>
+      <tr><td>Class Weights</td><td>Penalizes mistakes on rare classes more</td><td>Prevents bias towards dominant classes</td></tr>
+    </table>
+  </div>
+
+  <div class="concept">
+    <div class="label">Important Term</div>
+    <div class="term">Dropout (Rate = 0.4)</div>
+    <p>During each training step, Dropout randomly sets 40% of neuron outputs to zero. The model must learn to make correct predictions even when some neurons are absent. This prevents neurons from co-adapting (relying on each other). At test time, all neurons are active but their outputs are scaled down.</p>
+  </div>
+  <div class="analogy">Imagine a sports team where 4 out of 10 random players sit out every practice session. The remaining players must learn to work without their usual partners. The whole team becomes more resilient and adaptable as a result.</div>
+
+  <div class="concept">
+    <div class="label">Important Term</div>
+    <div class="term">Batch Normalization</div>
+    <p>After each layer's computation, Batch Normalization normalizes the output values (zero mean, unit variance) across the current training batch. This prevents the "internal covariate shift" problem where layer inputs change distribution as weights update, which would otherwise cause unstable, slow training.</p>
+  </div>
+  <div class="analogy">Imagine each floor of a building passes boxes to the next floor. Without normalization, some boxes might be massive and others tiny — chaotic. BatchNorm standardizes the box sizes at each floor so the next floor always gets predictable input.</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SECTION 6: ARCHITECTURE ===== -->
+<section class="section" id="architecture">
+  <div class="section-header">
+    <span class="section-num">06</span>
+    <h2>Model Architecture — Layer by Layer</h2>
+  </div>
+
+  <div class="pipeline">
+    <div class="pipe-step">Input (96×96×3)</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">MobileNetV2 Base</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">GlobalAvgPool2D</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">BatchNorm</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">Dense 128</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">Dropout 0.4</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">Dense 7 (Softmax)</div>
+  </div>
+
+  <div class="arch-layer">
+    <div class="arch-name">Input Layer (96×96×3)</div>
+    <div class="arch-desc">Takes a 96×96 pixel RGB image (3 channels)</div>
+  </div>
+  <div class="arch-layer">
+    <div class="arch-name">MobileNetV2 Base</div>
+    <div class="arch-desc">Frozen pretrained feature extractor — detects edges, textures, shapes</div>
+  </div>
+  <div class="arch-layer">
+    <div class="arch-name">GlobalAveragePooling2D</div>
+    <div class="arch-desc">Converts 3D feature maps (H×W×C) → 1D vector by averaging spatially</div>
+  </div>
+  <div class="arch-layer">
+    <div class="arch-name">BatchNormalization</div>
+    <div class="arch-desc">Normalizes activations for stable training</div>
+  </div>
+  <div class="arch-layer">
+    <div class="arch-name">Dense (128, ReLU)</div>
+    <div class="arch-desc">Fully connected layer learning emotion-specific combinations of features</div>
+  </div>
+  <div class="arch-layer">
+    <div class="arch-name">Dropout (0.4)</div>
+    <div class="arch-desc">Randomly drops 40% of neurons to prevent overfitting</div>
+  </div>
+  <div class="arch-layer">
+    <div class="arch-name">Dense (7, Softmax)</div>
+    <div class="arch-desc">Final layer — outputs probability for each of the 7 emotions (sum = 1.0)</div>
+  </div>
+
+  <div class="concept">
+    <div class="label">Key Layer Explained</div>
+    <div class="term">GlobalAveragePooling2D (GAP)</div>
+    <p>After MobileNetV2, you have a 3D tensor (height × width × channels). You can't feed this directly into a Dense layer. GAP takes each channel (feature map) and computes its average value, collapsing the spatial dimensions. If you had 1280 feature maps of 3×3, GAP gives you a 1280-element vector. This is more elegant and parameter-efficient than flattening.</p>
+  </div>
+  <div class="analogy">Flattening is like listing every room in every building. GAP is like summarizing each building with a single number (its average room size). Less data, same essential information.</div>
+
+  <div class="concept">
+    <div class="label">Key Layer Explained</div>
+    <div class="term">Softmax Activation (Final Layer)</div>
+    <p>Softmax converts raw scores (logits) into probabilities that sum to exactly 1.0. If the model outputs [2.1, 0.3, -1.2, 4.5, 0.8, -0.5, 1.1] for 7 emotions, softmax transforms these into probabilities like [0.05, 0.01, 0.002, 0.78, 0.08, 0.01, 0.04]. The highest probability wins — in this case, emotion 4 (e.g., Happy).</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">Key Layer Explained</div>
+    <div class="term">ReLU Activation (Dense Layer)</div>
+    <p>ReLU (Rectified Linear Unit) is defined as: f(x) = max(0, x). It outputs 0 for any negative input and passes positive inputs unchanged. This introduces non-linearity (without which the entire network would just be linear math, no matter how many layers). ReLU also avoids the "vanishing gradient" problem that plagues sigmoid activations.</p>
+  </div>
+  <div class="analogy">ReLU is like a gate — it's either fully open (positive signal passes through) or completely shut (negative signal blocked). Simple, but mathematically powerful.</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SECTION 7: RESULTS ===== -->
+<section class="section" id="results">
+  <div class="section-header">
+    <span class="section-num">07</span>
+    <h2>Results — What Your Numbers Mean</h2>
+  </div>
+
+  <div class="metric-row">
+    <div class="metric">
+      <div class="metric-val" style="color:#4ecdc4;">52%</div>
+      <div class="metric-label">Normal Light</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" style="color:#f5a623;">47%</div>
+      <div class="metric-label">Low-Light</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" style="color:#5b8af5;">50%</div>
+      <div class="metric-label">Combined</div>
+    </div>
+  </div>
+
+  <div class="concept">
+    <div class="label">Term to Explain</div>
+    <div class="term">Why Is ~50% Accuracy Acceptable?</div>
+    <p>Random guessing across 7 classes gives only <span class="highlight">14.3% accuracy</span>. Your model at ~50% is <span class="highlight2">3.5× better than chance</span>. FER is genuinely hard — even humans disagree on emotion labels ~15% of the time. The FER-2013 dataset has noisy labels and low resolution (48×48 pixels), making it one of the hardest benchmarks. State-of-the-art on this dataset is ~70-75%, achieved with much larger models trained on GPUs.</p>
+  </div>
+
+  <div class="card">
+    <h3>Why Low-Light Accuracy Is Lower (5% drop)</h3>
+    <p>When you multiply pixel values by 0.3, subtle facial features (fine wrinkles around eyes, micro-expressions near the lips) become invisible. The model relies on these features for certain emotions like Disgust and Fear which are visually subtle. This explains the 5% drop from normal to low-light conditions.</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">Important Metric</div>
+    <div class="term">Confusion Matrix — What Is It?</div>
+    <p>A confusion matrix is a table that shows model predictions vs. actual labels. Each row represents the actual class; each column represents the predicted class. The diagonal shows correct predictions. Off-diagonal elements reveal which classes get confused with each other (e.g., Fear often gets confused with Surprise because they share facial features).</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">Important Metrics</div>
+    <div class="term">Precision vs. Recall vs. F1-Score</div>
+    <p><span class="highlight">Precision</span>: Of all the times the model predicted "Happy", how often was it actually Happy? (Quality of positive predictions.) <span class="highlight2">Recall</span>: Of all the actually-Happy images, how many did the model correctly identify? (Coverage of actual positives.) <span class="highlight3">F1-Score</span>: The harmonic mean of Precision and Recall — a single balanced metric.</p>
+  </div>
+  <div class="analogy">Precision = if I accuse 10 people of theft, how many are actually guilty? Recall = of all the actual thieves, how many did I catch? A good detective (model) balances both.</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SECTION 8: REAL-TIME ===== -->
+<section class="section" id="realtime">
+  <div class="section-header">
+    <span class="section-num">08</span>
+    <h2>Real-Time System — Webcam Demo</h2>
+  </div>
+
+  <div class="pipeline">
+    <div class="pipe-step">Webcam Frame</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">Haar Cascade</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">Crop Face</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">Preprocess</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">Model Predict</div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">Display Label</div>
+  </div>
+
+  <div class="concept">
+    <div class="label">Component</div>
+    <div class="term">OpenCV — Computer Vision Library</div>
+    <p>OpenCV (Open Source Computer Vision Library) is a Python library for image and video processing. In your project, it handles: reading frames from the webcam, converting color formats (BGR↔RGB), drawing rectangles around detected faces, and displaying the output window in real-time.</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">Component</div>
+    <div class="term">Haar Cascade — Face Detector</div>
+    <p>Haar Cascade is a classical machine learning face detection algorithm invented by Viola and Jones (2001). It uses a series of simple rectangular filters applied at multiple scales and positions to detect face-like patterns. It works on grayscale images, is very fast (can run in real-time on CPU), and is accurate enough for frontal face detection. OpenCV includes a pretrained Haar Cascade classifier as an XML file.</p>
+  </div>
+  <div class="analogy">Haar Cascade is like a checklist: "Does this region have two dark eye regions above a lighter nose region above a darker mouth region? Yes? → Probably a face." It checks this rapidly across the entire image at multiple scales.</div>
+
+  <div class="card">
+    <h3>Why You Mapped 7 → 5 Emotions in Real-Time</h3>
+    <p>In the real-time demo, you simplified to 5 output emotions for practical usability. "Disgust" and "Fear" are extremely rare in real-life camera feeds and the model performs poorly on them due to class imbalance in training data. Mapping them to nearby emotions (Fear → Sad, Disgust → Angry) gives a cleaner, more reliable demo experience.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SECTION 9: APPLICATIONS ===== -->
+<section class="section" id="applications">
+  <div class="section-header">
+    <span class="section-num">09</span>
+    <h2>Real-World Applications — Why This Matters</h2>
+  </div>
+
+  <div class="usecase-grid">
+    <div class="usecase-card">
+      <div class="usecase-icon">🚗</div>
+      <div class="usecase-title">Driver Monitoring System</div>
+      <div class="usecase-desc">Dashboard camera detects driver stress, anger, or drowsiness in real-time. System triggers alerts: "Take a break" or "Calm down." Night driving is common — your low-light testing is directly relevant here.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">🏥</div>
+      <div class="usecase-title">Mental Health Monitoring</div>
+      <div class="usecase-desc">Track emotional patterns over days/weeks. Consistent sadness or anger may indicate depression or anxiety. Non-invasive, passive monitoring supplements traditional therapy.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">🛍️</div>
+      <div class="usecase-title">Customer Feedback</div>
+      <div class="usecase-desc">Replace manual surveys with real-time emotion tracking while users interact with products, ads, or interfaces. 70% Happy during Ad A vs. 40% Neutral during Ad B → instant, bias-free feedback.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">🎓</div>
+      <div class="usecase-title">Smart Education</div>
+      <div class="usecase-desc">Classroom cameras detect confused or bored students in real-time. Teacher receives alert: "40% of students look confused." Enables adaptive pacing without disrupting class flow.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">💻</div>
+      <div class="usecase-title">Human-Computer Interaction</div>
+      <div class="usecase-desc">Emotion-aware apps that adapt behavior: confused user → show tutorial; happy user → proceed faster; angry user → reduce complexity. Truly personalized UX.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">🏥</div>
+      <div class="usecase-title">Patient Monitoring (ICU)</div>
+      <div class="usecase-desc">Patients who cannot communicate verbally (post-surgery, ICU) can still express pain facially. Camera monitors expressions and alerts nursing staff automatically.</div>
+    </div>
+  </div>
+
+  <div class="warn-box">
+    <strong>⚠️ Ethical Note — Say This to Your Professor:</strong> All applications requiring continuous facial monitoring must be implemented with informed user consent, data privacy protections (not storing raw video), and transparency about what data is collected and why. These are not optional — they are legal and ethical requirements.
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== SECTION 10: VIVA ===== -->
+<section class="section" id="viva">
+  <div class="section-header">
+    <span class="section-num">10</span>
+    <h2>Viva Q&amp;A — Click to Reveal Answers</h2>
+  </div>
+
+  <div class="tip-box">
+    <strong>💡 Tip:</strong> Click each question to reveal a full answer you can use as a base for your explanation. Understand these — don't memorize them word for word.
+  </div>
+
+  <!-- BASIC QUESTIONS -->
+  <div style="margin: 28px 0 16px; font-family:'Syne',sans-serif; font-size:13px; font-weight:700; color:var(--muted); letter-spacing:2px; text-transform:uppercase;">Fundamental Questions</div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q1</span>What is Facial Emotion Recognition?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>Facial Emotion Recognition is a computer vision technique that automatically detects and classifies human emotions from facial images or video frames. The system uses deep learning — specifically convolutional neural networks — to learn patterns in facial muscle movements (like raised cheeks for happiness or furrowed brows for anger) and map them to discrete emotional categories. My system classifies faces into 7 emotions: Angry, Disgust, Fear, Happy, Neutral, Sad, and Surprise.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q2</span>Why did you choose MobileNetV2 for this project?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>I chose MobileNetV2 for three main reasons. First, it's lightweight — with only 3.4 million parameters compared to ResNet's 25+ million — making it suitable for training on limited hardware and for real-time inference. Second, it uses transfer learning: the model was pretrained on ImageNet (1.2 million images) and already knows how to extract visual features like edges, textures, and shapes. I just needed to fine-tune it for emotion classification. Third, it uses depthwise separable convolutions which are computationally 8-9× more efficient than standard convolutions, making real-time webcam inference feasible on a CPU.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q3</span>What is Transfer Learning? Explain in simple terms.</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>Transfer learning is the practice of taking a model already trained on a large, general dataset and adapting it to a specific task. Instead of training from scratch — which would require millions of labeled images and weeks of computation — you reuse the learned feature extraction capabilities. In my project, MobileNetV2 was trained on ImageNet. Its early layers can detect edges, corners, and textures. Its middle layers can detect shapes and object parts. I froze these layers (kept their weights fixed) and added new layers on top, training only those to distinguish between 7 emotion classes. This significantly reduced training time and improved accuracy despite having a limited dataset.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q4</span>Why did you use Softmax in the final layer?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>Softmax is used in the final layer because this is a multi-class classification problem. The model needs to output not just a prediction, but a probability distribution across all 7 emotions. Softmax takes the raw output scores (logits) and transforms them into probabilities that all sum to exactly 1.0. For example, it might output: Happy = 0.72, Neutral = 0.18, Sad = 0.06, others = 0.04. The highest probability class is chosen as the prediction. This makes the output interpretable and works correctly with the categorical cross-entropy loss function during training.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q5</span>What is overfitting and how did you handle it?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>Overfitting occurs when a model learns the training data too specifically — it memorizes the examples rather than learning generalizable patterns. The result is high training accuracy but poor performance on unseen data. I handled overfitting using four techniques: (1) Dropout (0.4) — randomly deactivating 40% of neurons during training forces the network to learn redundant representations; (2) Data Augmentation — creating varied versions of training images through rotation, flip, zoom, and brightness changes; (3) Batch Normalization — regularizes the network by normalizing layer outputs; (4) Class Weights — prevents the model from ignoring rare classes. Despite these measures, the limited dataset size and noisy labels still constrain performance.</p>
+    </div>
+  </div>
+
+  <!-- INTERMEDIATE -->
+  <div style="margin: 28px 0 16px; font-family:'Syne',sans-serif; font-size:13px; font-weight:700; color:var(--muted); letter-spacing:2px; text-transform:uppercase;">Intermediate Questions</div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q6</span>What is class imbalance and how did you address it?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>Class imbalance means the dataset has unequal numbers of samples per class. In FER datasets, "Happy" and "Neutral" are very common while "Disgust" and "Fear" are rare. When imbalanced, a model can achieve high accuracy by simply predicting the dominant class most of the time while ignoring rare classes entirely. I addressed this using class weights during training: each class was assigned a weight inversely proportional to its frequency. Rare classes received higher weights, meaning errors on rare classes were penalized more heavily during backpropagation, forcing the model to learn them adequately.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q7</span>Why does accuracy drop in low-light conditions?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>In low-light conditions (simulated by multiplying pixel values by 0.3), the contrast is drastically reduced. Subtle facial features that differentiate emotions — the fine creases around the eyes indicating happiness, the slight lip curl indicating disgust, or the tension lines on the forehead indicating anger — become washed out or invisible. The model relies on these fine-grained features learned during training, and when they're absent, it defaults to predicting high-frequency classes. Additionally, my low-light simulation was synthetic (pixel multiplication), not true photographic noise, which limits the model's ability to generalize to real-world low-light photography which includes camera noise, color shifts, and motion blur.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q8</span>What is GlobalAveragePooling2D and why did you use it?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>After MobileNetV2 processes an image, it produces a 3D feature tensor (spatial height × spatial width × number of channels). This cannot be directly fed into a Dense layer. GlobalAveragePooling2D solves this by computing the spatial average of each feature map, collapsing the spatial dimensions while preserving the channel dimension. For example, if MobileNetV2 outputs a 3×3×1280 tensor, GAP produces a 1280-element vector. Compared to Flatten (which would produce a 9×1280 = 11,520 element vector), GAP is more compact, reduces overfitting risk, and has been shown to improve generalization in transfer learning scenarios.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q9</span>What is the Adam optimizer and why use it over SGD?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>Adam (Adaptive Moment Estimation) is an optimization algorithm that computes adaptive learning rates for each weight parameter. It maintains two exponential moving averages: the gradient (first moment) and the squared gradient (second moment). These are used to scale the learning rate per parameter — parameters with consistently large gradients get smaller learning rates, and parameters with small or infrequent gradients get larger ones. Compared to SGD (Stochastic Gradient Descent) which uses the same learning rate for all parameters, Adam typically converges faster, handles sparse gradients well, and requires less learning rate tuning — making it ideal for image classification tasks.</p>
+    </div>
+  </div>
+
+  <!-- ADVANCED -->
+  <div style="margin: 28px 0 16px; font-family:'Syne',sans-serif; font-size:13px; font-weight:700; color:var(--muted); letter-spacing:2px; text-transform:uppercase;">Advanced Questions</div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q10</span>What is the difference between CNN and MobileNetV2 architecturally?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>A standard CNN uses regular convolutions where a single filter simultaneously processes all input channels, making it computationally expensive. MobileNetV2 uses Depthwise Separable Convolutions which split the operation into two steps: (1) Depthwise convolution — applies a single filter to each input channel independently; (2) Pointwise convolution — uses 1×1 convolutions to combine channel outputs. This achieves ~8-9× reduction in computation. MobileNetV2 also introduces Inverted Residuals and Linear Bottlenecks: it expands the channel dimension, applies depthwise convolution in the wider space, then compresses back. This captures more complex features than simply compressing first. The combination of these innovations gives MobileNetV2 near-ResNet accuracy at a fraction of the computational cost.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q11</span>What is Batch Normalization and what problem does it solve?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>Batch Normalization normalizes the activations of each layer across the current mini-batch to have zero mean and unit variance, then scales and shifts them using learnable parameters (gamma and beta). It solves "internal covariate shift" — as model weights update during training, the distribution of inputs to each layer constantly shifts, forcing subsequent layers to continuously readapt. This slows training and can cause instability. By normalizing at each layer, BatchNorm keeps the input distributions stable, allowing higher learning rates, faster convergence, and acting as a mild regularizer (reducing the need for aggressive dropout). It's particularly beneficial in fine-tuned transfer learning models.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q12</span>How does Haar Cascade face detection work?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>Haar Cascade is based on the Viola-Jones algorithm (2001). It works in several steps: (1) Haar Features — simple rectangular filters that compute the difference between sums of adjacent rectangular regions (e.g., eye regions are darker than cheek regions); (2) Integral Image — a data structure that allows computing the sum of any rectangular region in O(1) time, enabling fast feature evaluation; (3) AdaBoost — selects the most discriminative features from thousands of candidates; (4) Cascade of Classifiers — a sequence of increasingly complex classifiers where early stages quickly reject non-face regions (most of the image) and only pass promising regions to later, more complex stages. This cascade structure makes detection fast: 95%+ of image regions are rejected in the first few stages.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q13</span>What are the limitations of your project and how would you improve it?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p><strong>Current Limitations:</strong> ~50% accuracy due to FER-2013 dataset noise and low resolution (48×48 originally). Synthetic low-light simulation doesn't capture real camera noise, motion blur, or color shifts. Haar Cascade struggles with non-frontal faces and extreme lighting. Class imbalance remains a challenge for rare emotions like Disgust and Fear.</p>
+      <p><strong>Future Improvements:</strong> Use CLAHE (Contrast Limited Adaptive Histogram Equalization) for proper low-light enhancement before inference. Switch to RAF-DB or AffectNet which are larger, cleaner, higher-resolution datasets. Upgrade to EfficientNetV2 or Vision Transformers for better feature extraction. Replace Haar Cascade with MTCNN or MediaPipe for more robust face detection. Train on actual photographed low-light images rather than synthetic ones. Use GPU-accelerated training for more epochs and larger batch sizes.</p>
+    </div>
+  </div>
+
+  <div class="viva-item">
+    <div class="viva-q" onclick="toggleViva(this)">
+      <div style="display:flex;gap:12px;align-items:flex-start"><span class="q-num">Q14</span>What is the practical significance of testing under low-light conditions?</div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="viva-a">
+      <p>Most FER research evaluates models only under controlled, well-lit conditions — but real-world deployment environments are rarely perfect. Low-light scenarios are extremely common: night driving (Driver Monitoring Systems), dimly lit hospital rooms (patient monitoring), evening home use (mental health apps), poorly lit retail stores (customer analytics). By explicitly training and evaluating my model under low-light conditions, this research quantifies the performance degradation (5% accuracy drop in my case) and establishes a baseline. This data is practically valuable: it tells engineers how much lighting affects FER performance and motivates the development of better preprocessing pipelines (like CLAHE enhancement) before emotion inference in dark environments.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FINAL SUMMARY -->
+<section class="section">
+  <div class="card" style="background: linear-gradient(135deg, rgba(91,138,245,0.1) 0%, rgba(78,205,196,0.08) 100%); border-color: rgba(91,138,245,0.3);">
+    <h3 style="color: var(--accent3);">📋 Your One-Paragraph Project Summary</h3>
+    <p style="font-style:italic; font-size:17px; line-height:1.9; color:#d0d4e8;">
+      "I developed a Facial Emotion Recognition system using deep learning to classify human emotions into 7 categories from facial images. The system uses MobileNetV2 with transfer learning, fine-tuned on an FER-style dataset. My unique contribution is the analysis of performance under both normal and low-light conditions — I synthetically generated low-light training data by reducing pixel brightness to 30% and trained the combined dataset. The system achieves ~52% accuracy under normal conditions and ~47% under low-light, which is 3.5× better than chance. A real-time demo uses OpenCV and Haar Cascade for face detection, with MobileNetV2 running inference on each detected face. The project demonstrates both the feasibility and current limitations of practical FER under varied lighting conditions."
+    </p>
+  </div>
+</section>
+
+</main>
+
+<script>
+function toggleViva(el) {
+  const answer = el.nextElementSibling;
+  const isOpen = answer.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.viva-a').forEach(a => a.classList.remove('open'));
+  document.querySelectorAll('.viva-q').forEach(q => q.classList.remove('open'));
+  // Toggle current
+  if (!isOpen) {
+    answer.classList.add('open');
+    el.classList.add('open');
+  }
+}
+</script>
+</body>
+</html>
